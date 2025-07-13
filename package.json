@@ -32,15 +32,15 @@
     "deprecated-react-native-prop-types": "*"
   },
   "peerDependencies": {
+    "prop-types": "*",
     "react": "*",
-    "react-native": "*",
-    "prop-types": "*"
+    "react-native": "*"
   },
   "devDependencies": {
-    "react": "*",
+    "@types/prop-types": "*",
     "@types/react": "*",
     "@types/react-native": "*",
-    "@types/prop-types": "*",
+    "react": "*",
     "typescript": "*"
   }
 }

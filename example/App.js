@@ -1,12 +1,14 @@
 import React, { Component } from 'react';
+import { useRef } from 'react';
 import {
   Platform,
   StyleSheet,
   Text,
-  View,
+  SafeAreaView,
   PermissionsAndroid,
   BackHandler,
-  Alert
+  Alert,
+  TouchableOpacity
 } from 'react-native';
 
 import { DocumentView, RNPdftron, Config } from 'react-native-pdftron';
@@ -14,8 +16,47 @@ import { DocumentView, RNPdftron, Config } from 'react-native-pdftron';
 type Props = {};
 export default class App extends Component<Props> {
 
+  disabledTools = [
+    Config.Tools.annotationCountTool,
+
+    Config.Tools.annotationCreateCallout,
+    Config.Tools.annotationCreateSignature,
+    Config.Tools.annotationCreateLine,
+    Config.Tools.annotationCreateArrow,
+    Config.Tools.annotationCreatePolyline,
+    Config.Tools.annotationCreateStamp,
+    Config.Tools.annotationCreateRubberStamp,
+    Config.Tools.annotationCreateRectangle,
+    Config.Tools.annotationCreateEllipse,
+    Config.Tools.annotationCreatePolygon,
+    Config.Tools.annotationCreatePolygonCloud,
+    Config.Tools.annotationCreateDistanceMeasurement,
+    Config.Tools.annotationCreatePerimeterMeasurement,
+    Config.Tools.annotationCreateAreaMeasurement,
+    Config.Tools.annotationCreateFileAttachment,
+
+    Config.Tools.annotationCreateRedactionText,
+    Config.Tools.annotationCreateSmartPen,
+    Config.Tools.annotationCreateFreeTextDate,
+    Config.Tools.formCreateTextField,
+    Config.Tools.formCreateCheckboxField,
+    Config.Tools.formCreateSignatureField,
+    Config.Tools.formCreateRadioField,
+    Config.Tools.formCreateComboBoxField,
+    Config.Tools.formCreateListBoxField,
+    Config.Tools.formFill,
+    Config.Tools.annotationCreateCheckMarkStamp,
+    Config.Tools.annotationCreateCrossMarkStamp,
+    Config.Tools.annotationCreateDotStamp,
+    Config.Tools.insertPage,
+    Config.Tools.annotationCreateLinkText,
+    Config.Tools.annotationCreateRectAreaMeasurement,
+    Config.Tools.pencilKitDrawing,
+  ]
+  annotationLists = [];
   constructor(props) {
     super(props);
+    this.annotationLists = [];
   }
 
   onLeadingNavButtonPressed = () => {
@@ -50,13 +91,14 @@ export default class App extends Component<Props> {
   }
 
   onAnnotationChanged = ({action, annotations}) => {
-    // console.log('action', action);
-    // console.log('annotations', annotations);
-    // if (this._viewer) {
-    //   this._viewer.exportAnnotations({annotList: annotations}).then((xfdf) => {
-    //     console.log('xfdf for annotations', xfdf);
-    //   });
-    // }
+    console.log('action', action);
+    console.log('annotations', annotations);
+    if (this._viewer) {
+      this._viewer.exportAnnotations({annotList: annotations}).then((xfdf) => {
+        console.log('xfdf for annotations', xfdf);
+        this.annotationLists.push(xfdf);
+      });
+    }
   }
 
   onZoomChanged = ({zoom}) => {
@@ -73,7 +115,9 @@ export default class App extends Component<Props> {
     pageNumber = 1,
     stampImageData = 'https://media.sproutsocial.com/uploads/2017/02/10x-featured-social-media-image-size.png';
   }
-
+  showAnnotations = ()=> {
+    Alert.alert('Example', JSON.stringify(this.annotationLists))
+  }
   render() {
     const path = "https://pdftron.s3.amazonaws.com/downloads/pl/PDFTRON_about.pdf";
     const myToolbar = {
@@ -84,7 +128,8 @@ export default class App extends Component<Props> {
     };
 
     return (
-      <DocumentView
+      <SafeAreaView style={styles.container}>
+        <DocumentView
           ref={(c) => this._viewer = c}
           // hideDefaultAnnotationToolbars={[Config.DefaultToolbars.Annotate]}
           // annotationToolbars={[Config.DefaultToolbars.Annotate, myToolbar]}
@@ -102,12 +147,31 @@ export default class App extends Component<Props> {
           onZoomChanged={this.onZoomChanged}
           readOnly={false}
           disabledElements={[Config.Buttons.userBookmarkListButton]}
-          disabledTools={[Config.Tools.annotationCreateLine, Config.Tools.annotationCreateRectangle]}
+          disabledTools={this.disabledTools}
           fitMode={Config.FitMode.FitPage}
-          layoutMode={Config.LayoutMode.Continuous}
           setStampImageData = {this.setStampImageData}
           openOutlineList = {true}
+          onToolChanged={(tool)=>{
+            if(tool == Config.Tools.pencilKitDrawing) {
+              this._viewer.current.setToolMode(Config.Tools.annotationCreateFreehand);
+            }
+          }}
+          inkMultiStrokeEnabled={false}
+          defaultEraserType={Config.EraserType.hybridEraser}
+          layoutMode={Config.LayoutMode.Single}
         />
+        <SafeAreaView style={{flexDirection: 'row', justifyContent: 'center'}}>
+          <TouchableOpacity onPress={()=>this._viewer.gotoPreviousPage()} style={styles.button}>
+            <Text>Go to Previous Page</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={this.showAnnotations} style={styles.button}>
+            <Text>Alert Button</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={()=>this._viewer.gotoNextPage()} style={styles.button}>
+            <Text>Go to Next Page</Text>
+          </TouchableOpacity>
+        </SafeAreaView>
+      </SafeAreaView>
     );
   }
 }
@@ -115,5 +179,12 @@ export default class App extends Component<Props> {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  button: {
+    backgroundColor: '#CCC',
+    padding: 10,
+    borderRadius: 5,
+    alignItems: 'center',
+    margin: 10
   }
 });
