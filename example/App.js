@@ -54,9 +54,11 @@ export default class App extends Component<Props> {
     Config.Tools.pencilKitDrawing,
   ]
   annotationLists = [];
+  currentTool = '';
   constructor(props) {
     super(props);
     this.annotationLists = [];
+    this.currentTool = Config.Tools.pan;
   }
 
   onLeadingNavButtonPressed = () => {
@@ -91,11 +93,11 @@ export default class App extends Component<Props> {
   }
 
   onAnnotationChanged = ({action, annotations}) => {
-    console.log('action', action);
-    console.log('annotations', annotations);
+    // console.log('action', action);
+    // console.log('annotations', annotations);
     if (this._viewer) {
       this._viewer.exportAnnotations({annotList: annotations}).then((xfdf) => {
-        console.log('xfdf for annotations', xfdf);
+        // console.log('xfdf for annotations', xfdf);
         this.annotationLists.push(xfdf);
       });
     }
@@ -106,8 +108,8 @@ export default class App extends Component<Props> {
   }
 
   onExportAnnotationCommand = ({action, xfdfCommand}) => {
-    console.log('action', action);
-    console.log('xfdfCommand', xfdfCommand);
+    // console.log('action', action);
+    // console.log('xfdfCommand', xfdfCommand);
   }
 
   setStampImageData = ({annotationId, pageNumber, stampImageDataUrl}) => {
@@ -151,14 +153,26 @@ export default class App extends Component<Props> {
           fitMode={Config.FitMode.FitPage}
           setStampImageData = {this.setStampImageData}
           openOutlineList = {true}
-          onToolChanged={(tool)=>{
+          onToolChanged={({previousTool, tool})=>{
+            console.log('onToolChanged', previousTool, tool);
             if(tool == Config.Tools.pencilKitDrawing) {
-              this._viewer.current.setToolMode(Config.Tools.annotationCreateFreehand);
+              this._viewer.setToolMode(Config.Tools.annotationCreateFreehand);
+            } else if(tool != null && tool != 'unknown tool') {
+              this.currentTool = tool;
+              console.log('currentTool', this.currentTool);
+            }
+          }}
+          onPageChanged={(pageNumber) => {
+            const toolCurr = this.currentTool;
+            console.log('onPageChanged', pageNumber, 'currentTool', toolCurr);
+            if(toolCurr != null && toolCurr != 'unknown tool') {
+            
+              this._viewer.setToolMode(Config.Tools.pan).then(()=>this._viewer.setToolMode(toolCurr));
             }
           }}
           inkMultiStrokeEnabled={false}
           defaultEraserType={Config.EraserType.hybridEraser}
-          layoutMode={Config.LayoutMode.Single}
+          layoutMode={Config.LayoutMode.Facing}
         />
         <SafeAreaView style={{flexDirection: 'row', justifyContent: 'center'}}>
           <TouchableOpacity onPress={()=>this._viewer.gotoPreviousPage()} style={styles.button}>
