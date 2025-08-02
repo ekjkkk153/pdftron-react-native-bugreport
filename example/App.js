@@ -148,6 +148,7 @@ export default class App extends Component<Props> {
           onExportAnnotationCommand={this.onExportAnnotationCommand}
           onZoomChanged={this.onZoomChanged}
           readOnly={false}
+          useStylusAsPen={false}
           disabledElements={[Config.Buttons.userBookmarkListButton]}
           disabledTools={this.disabledTools}
           fitMode={Config.FitMode.FitPage}
@@ -165,12 +166,18 @@ export default class App extends Component<Props> {
           onPageChanged={(pageNumber) => {
             const toolCurr = this.currentTool;
             console.log('onPageChanged', pageNumber, 'currentTool', toolCurr);
-            if(toolCurr != null && toolCurr != 'unknown tool') {
-            
-              this._viewer.setToolMode(Config.Tools.pan).then(()=>this._viewer.setToolMode(toolCurr));
+            if(this._viewer && ['AnnotationCreateFreeHand', 'AnnotationCreateHighlight', 'AnnotationCreateFreeHandHighlight'].includes(toolCurr)) {
+              this._viewer.commitTool().then(()=>{
+                this._viewer.setToolMode(toolCurr);
+              });
+            }
+            if(this._viewer && toolCurr == Config.Tools.annotationEraserTool) {
+              this._viewer.setToolMode(Config.Tools.annotationEraserTool).then(()=>{
+                this._viewer.setToolMode(Config.Tools.annotationEraserTool)
+              })
             }
           }}
-          inkMultiStrokeEnabled={false}
+          inkMultiStrokeEnabled={true}
           defaultEraserType={Config.EraserType.hybridEraser}
           layoutMode={Config.LayoutMode.Facing}
         />
